@@ -28,6 +28,7 @@ import { ViewPrompt } from "./ViewPrompt";
 import { PeekDialog, PeekResult, SecretBadge, SecretChip, SonarDialog, SonarResult, VeilDialog } from "./Mechanics";
 import { MonoBurst } from "./MonoBurst";
 import { RadioChip } from "./RadioChip";
+import { RoundProof } from "./RoundProof";
 import { AvatarGlyph, avatarColor } from "@/components/profile/Avatar";
 import { Table3dSurface } from "@/components/table3d/Table3dSurface";
 import { modelOf } from "@/components/table3d/model";
@@ -489,6 +490,7 @@ export function TableView({ controller: game, colorBlind, onToggleShapes }: Tabl
               </tbody>
             </table>
           )}
+          {game.mode === "chain" && !game.verifying && game.loadProof && <RoundProof load={game.loadProof} names={game.watching ? names : names.map((n, i) => (i === HUMAN ? "You" : n))} />}
           <div className="flex flex-wrap justify-center gap-3">
             {game.restart && (
               <button type="button" className="kc-btn kc-btn-brass" onClick={game.restart}>

@@ -2,6 +2,7 @@ import type { GameState, Move } from "@kryphochroma/rules";
 import type { Anchors } from "./flight";
 import type { FeedLine } from "./offline";
 import type { PlayingTransition } from "./useTransitionQueue";
+import type { RoundProof } from "@/chain/proof";
 
 export interface TableController {
   readonly mode: "practice" | "chain";
@@ -25,6 +26,7 @@ export interface TableController {
   readonly clearSonar?: () => void;
   readonly sync?: ChainSync | null;
   readonly verifying?: boolean;
+  readonly loadProof?: () => Promise<RoundProof>;
 }
 
 export interface ChainSync {

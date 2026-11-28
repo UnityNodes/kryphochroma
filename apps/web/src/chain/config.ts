@@ -5,3 +5,4 @@ export const SEPOLIA_RPC_URL = process.env.NEXT_PUBLIC_SEPOLIA_RPC_URL;
 export const EXPLORER = "https://sepolia.etherscan.io";
 export const BURNER_GAS_PRICE = 5_000_000n;
 export const BURNER_GAS_LIMIT = 4_000_000n;
+export const SOURCIFY = "https://repo.sourcify.dev/11155111";

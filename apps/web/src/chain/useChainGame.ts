@@ -32,6 +32,7 @@ import { useTransitionQueue } from "@/game/useTransitionQueue";
 import { loadBurner } from "./burner";
 import { TABLE_ADDRESS } from "./config";
 import { bitCount, revealedSecrets } from "./secrets";
+import { loadRoundProof } from "./proof";
 import { useProfiles } from "@/components/profile/useProfiles";
 import { tableCode } from "@/lib/invite";
 import { friendlyError } from "./errors";
@@ -533,6 +534,7 @@ export function useChainGame(id: bigint, colorBlind: boolean, watchOnly = false)
   );
 
   const act = useCallback((move: Move) => submit(move), [submit]);
+  const loadProof = useCallback(() => loadRoundProof(clients.publicClient, TABLE_ADDRESS, id), [clients, id]);
   const catchSeat = useCallback(
     (target: number) =>
       void submit({ type: "catch", target }).then((error) => {
@@ -564,6 +566,7 @@ export function useChainGame(id: bigint, colorBlind: boolean, watchOnly = false)
     snapshot,
     ready,
     verifying,
+    loadProof,
     address: burner.address,
     error: error ?? handError,
   };

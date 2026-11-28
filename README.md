@@ -109,6 +109,12 @@ flowchart LR
 - The first discard is revealed one card at a time, so no card that stays in the deck ever becomes public.
 - The secret colour uses `rem 5` over a byte: 0 has a 52/256 chance instead of 51/256.
 
+**Check it yourself.** When a round ends on Sepolia, press **Check this round yourself** in the result window. It reads the table's own events from the chain and lists the draw transactions that made its cards, the deal, and the settle transaction whose KMS signatures the contract checked, with every hand that proof opened. The source of `KryphoTable` and all five libraries is an [exact match on Sourcify](https://repo.sourcify.dev/11155111/0x26512e9708d904a9B96396C488040153e9d4d773), so anyone can read the `FHE.randEuint16` call that drew each card.
+
+What you can not check, and why:
+- Cards nobody drew are never decrypted, so the rest of a deck is never shown. That is the point of keeping it sealed.
+- The random value itself comes from the Zama coprocessor. You can check that the contract asked for it and that the revealed cards match their ciphertexts, not how the coprocessor made the number.
+
 ## Contracts on Sepolia
 
 | | |
@@ -119,6 +125,7 @@ flowchart LR
 | `KryphoRadio` library (sonar, signatures) | [`0xc6ec8fc1d3E3c2F34b3d4aF28c72C1A570B7487a`](https://sepolia.etherscan.io/address/0xc6ec8fc1d3E3c2F34b3d4aF28c72C1A570B7487a) |
 | `KryphoLobby` library (join, leave, host) | [`0x20D342B0E4D6337d9CbC624f5d5d55A2AA0b4ED2`](https://sepolia.etherscan.io/address/0x20D342B0E4D6337d9CbC624f5d5d55A2AA0b4ED2) |
 | `KryphoHand` library (dealing, draw queues, proofs) | [`0x8d71DB364FCE0F0a4472EfEC6B5Bdc1fBfc21AeD`](https://sepolia.etherscan.io/address/0x8d71DB364FCE0F0a4472EfEC6B5Bdc1fBfc21AeD) |
+| Source | exact match on [Sourcify](https://repo.sourcify.dev/11155111/0x26512e9708d904a9B96396C488040153e9d4d773) for the table and every library |
 | Deployment | [`0x42e7cf…5eec9`](https://sepolia.etherscan.io/tx/0x42e7cf30f59d173b3552472ad242c7f663d331db0da7e6d10232548f3505eec9), block 12167981 |
 
 A full round on this deployment, table 9: four seats, four veils, one of them doubted and settled while 30 more moves were played, a spyglass peek, three sonar pings, Mono, a seat taken over after three timeouts and the reveal.
