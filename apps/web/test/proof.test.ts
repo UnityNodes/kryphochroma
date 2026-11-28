@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { encodeEventTopics, type Hex, type Log, pad, toHex } from "viem";
 import { kryphoTableAbi } from "@kryphochroma/abi";
 import { revealedRound } from "@/chain/secrets";
-import { loadRoundProof, roundTrail } from "@/chain/proof";
+import { findSettled, loadRoundProof, roundTrail } from "@/chain/proof";
 
 const word = (n: number) => n.toString(16).padStart(64, "0");
 const proof = (seats: readonly (readonly number[])[]) => `0x${seats.flat().map(word).join("")}` as Hex;
@@ -123,5 +123,28 @@ describe("loading the proof of a round", () => {
     const { client } = fakeClient(5_000n, [log("TableCreated", 7n, 4_000, 1)]);
     const result = await loadRoundProof(client as never, TABLE, 7n, { chunk: 10_000n, maxChunks: 2, cleartextsOf: async () => cleartexts });
     expect(result.hands).toBeNull();
+  });
+
+  it("finds the settle of an old table and stops walking as soon as it does", async () => {
+    const logs = [log("TableCreated", 7n, 1_000, 1), log("RoundSettled", 7n, 13_000, 5)];
+    const { client, ranges } = fakeClient(25_000n, logs);
+    const settled = await findSettled(client as never, TABLE, 7n, { chunk: 10_000n, maxChunks: 5 });
+    expect(ranges).toEqual([
+      [15_001n, 25_000n],
+      [5_001n, 15_000n],
+    ]);
+    expect(settled).toMatchObject({ transactionHash: txOf(5), blockNumber: 13_000n });
+  });
+
+  it("returns no settle once it reaches the table's creation", async () => {
+    const { client, ranges } = fakeClient(25_000n, [log("TableCreated", 7n, 20_000, 1)]);
+    expect(await findSettled(client as never, TABLE, 7n, { chunk: 10_000n, maxChunks: 5 })).toBeNull();
+    expect(ranges).toHaveLength(1);
+  });
+
+  it("returns no settle after the last chunk", async () => {
+    const { client, ranges } = fakeClient(50_000n, []);
+    expect(await findSettled(client as never, TABLE, 7n, { chunk: 10_000n, maxChunks: 2 })).toBeNull();
+    expect(ranges).toHaveLength(2);
   });
 });

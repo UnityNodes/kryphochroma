@@ -24,7 +24,7 @@ import { sepolia as zamaSepolia } from "@zama-fhe/sdk/chains";
 import { createConfig } from "@zama-fhe/sdk/viem";
 import { web } from "@zama-fhe/sdk/web";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { type Hex, type Log, createPublicClient, createWalletClient, decodeFunctionData, parseAbiItem, parseEventLogs, toEventSelector } from "viem";
+import { type Hex, type Log, createPublicClient, createWalletClient, decodeFunctionData, parseEventLogs, toEventSelector } from "viem";
 import { toast } from "sonner";
 import { sepolia } from "viem/chains";
 import type { TableController } from "@/game/controller";
@@ -32,7 +32,7 @@ import { useTransitionQueue } from "@/game/useTransitionQueue";
 import { loadBurner } from "./burner";
 import { TABLE_ADDRESS } from "./config";
 import { bitCount, revealedSecrets } from "./secrets";
-import { loadRoundProof } from "./proof";
+import { findSettled, loadRoundProof } from "./proof";
 import { useProfiles } from "@/components/profile/useProfiles";
 import { tableCode } from "@/lib/invite";
 import { friendlyError } from "./errors";
@@ -48,10 +48,8 @@ const DECRYPT_ROUND_MS = 20_000;
 const DECRYPT_RETRY_MS = 2000;
 const DECRYPT_RETRY_MAX_MS = 15_000;
 const DECRYPT_TRIES_SHOWN = 3;
-const RESULT_LOOKBACK_BLOCKS = 5000n;
 const STREAM_RETRY_MS = 3000;
 const POLL_FAILURES_SHOWN = 3;
-const SETTLED_EVENT = parseAbiItem("event RoundSettled(uint256 indexed id, int8 winner, uint16 points, uint8 cheaters, bool bonus)");
 const RELAYED_TOPICS = new Set([toEventSelector("ActionRelayed(uint256,uint8,uint32)"), toEventSelector("ActionRejected(uint256,uint8,uint32,bytes4)")]);
 
 export interface ChainSnapshot {
@@ -164,6 +162,7 @@ export function useChainGame(id: bigint, colorBlind: boolean, watchOnly = false)
   const [sending, setSending] = useState(false);
   const [pendingMoves, setPendingMoves] = useState(0);
   const [ready, setReady] = useState(false);
+  const [resultMissing, setResultMissing] = useState(false);
 
   const reconcile = useCallback(
     (events: Parameters<typeof enqueue>[0]["events"]) => {
@@ -255,19 +254,18 @@ export function useChainGame(id: bigint, colorBlind: boolean, watchOnly = false)
     if (!watchOnly) void ensurePermit().catch(() => undefined);
   }, [ensurePermit, watchOnly]);
 
-  /** A tab opened after the round was settled never saw the result event, and used to name seat 0 the winner; the event is looked up once in the recent blocks instead. */
-  const earlierResult = useCallback(
-    async (block: bigint): Promise<Log[]> => {
-      recovered.current = true;
-      const fromBlock = block > RESULT_LOOKBACK_BLOCKS ? block - RESULT_LOOKBACK_BLOCKS : 0n;
-      try {
-        return await clients.publicClient.getLogs({ address: TABLE_ADDRESS, event: SETTLED_EVENT, fromBlock, toBlock: block });
-      } catch {
-        return [];
-      }
-    },
-    [clients],
-  );
+  /** A tab opened after the round was settled never saw the result event, and used to name seat 0 the winner; the event is looked up once, walking back to the table's creation, and a failed read is tried again on the next pass instead of leaving the dialog waiting for good. */
+  const earlierResult = useCallback(async (): Promise<Log[]> => {
+    recovered.current = true;
+    try {
+      const found = await findSettled(clients.publicClient, TABLE_ADDRESS, id);
+      if (!found) setResultMissing(true);
+      return found ? [found] : [];
+    } catch {
+      recovered.current = false;
+      return [];
+    }
+  }, [clients, id]);
 
   const readSecrets = useCallback(
     (logs: readonly Log[], seats: ChainSnapshot["seats"]) => {
@@ -379,7 +377,7 @@ export function useChainGame(id: bigint, colorBlind: boolean, watchOnly = false)
     if (!state) return;
     const from = lastBlock.current === null ? block : lastBlock.current + 1n;
     const logs = from <= block ? await publicClient.getLogs({ address: TABLE_ADDRESS, fromBlock: from, toBlock: block }) : [];
-    const past = Number(table.stage) >= 6 && !settled.current && !recovered.current ? await earlierResult(block) : [];
+    const past = Number(table.stage) >= 6 && !settled.current && !recovered.current ? await earlierResult() : [];
     lastBlock.current = block;
     const peeked = seat >= 0 ? lastPeek(logs, id, seat) : null;
     const session = seats[seat]?.session;
@@ -567,6 +565,7 @@ export function useChainGame(id: bigint, colorBlind: boolean, watchOnly = false)
     ready,
     verifying,
     loadProof,
+    resultMissing,
     address: burner.address,
     error: error ?? handError,
   };

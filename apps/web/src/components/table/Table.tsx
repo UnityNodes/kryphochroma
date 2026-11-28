@@ -438,7 +438,9 @@ export function TableView({ controller: game, colorBlind, onToggleShapes }: Tabl
               ? result.winner === null
                 ? "Every hand was revealed and nobody played honestly, so nobody scores."
                 : `${result.points} points: the value of every card left in the other hands${result.bonus ? ", doubled by the secret colour" : ""}. ${game.verifying ? "Zama KMS is now proving every hand and honesty bit on chain." : "All honesty bits were revealed and checked on chain."}`
-              : "This round was settled on Sepolia. Reading the result from the chain."}
+              : game.resultMissing
+                ? "This round was settled on Sepolia, but its result could not be read back from this table's history."
+                : "This round was settled on Sepolia. Reading the result from the chain."}
           </DialogDescription>
           {result && game.mode === "chain" && (
             game.verifying ? (

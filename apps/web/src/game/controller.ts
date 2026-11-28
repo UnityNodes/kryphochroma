@@ -27,6 +27,7 @@ export interface TableController {
   readonly sync?: ChainSync | null;
   readonly verifying?: boolean;
   readonly loadProof?: () => Promise<RoundProof>;
+  readonly resultMissing?: boolean;
 }
 
 export interface ChainSync {

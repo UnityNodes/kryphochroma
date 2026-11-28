@@ -36,9 +36,7 @@ interface RpcLog {
   readonly logIndex: Hex | null;
 }
 
-export interface ProofOptions {
-  readonly chunk?: bigint;
-  readonly maxChunks?: number;
+export interface ProofOptions extends WalkOptions {
   readonly cleartextsOf?: (client: ProofClient, settled: Hex) => Promise<Hex | null>;
 }
 
@@ -90,8 +88,13 @@ async function logsBetween(client: ProofClient, table: Hex, from: bigint, to: bi
   return raw.map((l) => ({ ...l, topics: [...l.topics], blockNumber: l.blockNumber ? BigInt(l.blockNumber) : null, logIndex: l.logIndex ? Number(l.logIndex) : null }) as unknown as Log);
 }
 
-/** Public nodes cap how many blocks one log query may span, and a table from the ready pool can wait days before anyone sits down, so the search walks back from the latest block in fixed chunks and stops at the table's creation. */
-export async function loadRoundProof(client: ProofClient, table: Hex, id: bigint, options: ProofOptions = {}): Promise<RoundProof> {
+export interface WalkOptions {
+  readonly chunk?: bigint;
+  readonly maxChunks?: number;
+}
+
+/** Public nodes cap how many blocks one log query may span, and a table from the ready pool can wait days before anyone sits down, so the search walks back from the latest block in fixed chunks and stops at the table's creation or as soon as the caller has what it needs. */
+async function walkBack(client: ProofClient, table: Hex, id: bigint, enough: (found: readonly Log[]) => boolean, options: WalkOptions): Promise<Log[]> {
   const chunk = options.chunk ?? PROOF_CHUNK_BLOCKS;
   const maxChunks = options.maxChunks ?? PROOF_MAX_CHUNKS;
   const idTopic = pad(toHex(id), { size: 32 });
@@ -101,9 +104,21 @@ export async function loadRoundProof(client: ProofClient, table: Hex, id: bigint
     const from = to >= chunk ? to - chunk + 1n : 0n;
     const found = await logsBetween(client, table, from, to, idTopic);
     logs.push(...found);
-    if (found.some((l) => l.topics[0] === SELECTORS.created) || from === 0n) break;
+    if (enough(found) || found.some((l) => l.topics[0] === SELECTORS.created) || from === 0n) break;
     to = from - 1n;
   }
+  return logs;
+}
+
+const isSettle = (l: Log): boolean => l.topics[0] === SELECTORS.settled;
+
+export async function findSettled(client: ProofClient, table: Hex, id: bigint, options: WalkOptions = {}): Promise<Log | null> {
+  const logs = await walkBack(client, table, id, (found) => found.some(isSettle), options);
+  return logs.filter(isSettle).sort(byPosition).at(-1) ?? null;
+}
+
+export async function loadRoundProof(client: ProofClient, table: Hex, id: bigint, options: ProofOptions = {}): Promise<RoundProof> {
+  const logs = await walkBack(client, table, id, () => false, options);
   const trail = roundTrail(logs, id);
   if (!trail.settled) return { trail, hands: null };
   const cleartexts = await (options.cleartextsOf ?? finishRevealCleartexts)(client, trail.settled);
