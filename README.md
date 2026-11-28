@@ -184,6 +184,10 @@ HCU limits on Sepolia: 20M per transaction, 5M depth.
 
 </details>
 
+## No stakes, so no token
+
+Kryphochroma is played for points, not money. Nobody bets and there is no pot, so there is no balance to keep secret, and the game does not use ERC-7984 confidential tokens such as cUSDT. What stays encrypted is the game itself: the hands, the deck, veiled cards, spyglass peeks, sonar answers and secret colours.
+
 ## What still shows, on purpose
 
 - Hand slots are numbered, so you can tell a played card is the one drawn a few turns ago. At a real table you see that too.
@@ -202,10 +206,11 @@ Trust assumptions we accept for a testnet game:
 
 | Suite | What it covers |
 |---|---|
-| `packages/rules` (81) | every rule including veil, spyglass, sonar, secret colour and the draw queues; scoring; bots; 1,000 simulated games |
-| `contracts` (35) | parity with the rules engine move by move on the FHEVM mock, including relayed batches with veils, spyglasses and sonar pings; forged and replayed proofs; privacy of hands, peeks, sonar answers and secret colours; relay signatures and out of gas griefing; leaving a lobby and host handover; a starter revealed in the lobby and play opened by the join that fills the table; takeover; draw queues; relayed joins; background refill with fresh draws |
-| `services/bots` (80) | keeper planning and scheduling, quick game pool, pipelined relay batches, bot hands revealed only from chain state, hub reads pinned to one block, faucet and relayer budgets, action parsing, chain view |
-| `apps/web` (73 unit, 12 e2e) | seat flows, seats taken in the background, the score shown before the proof, wait hints, the API proxy limits, sounds, the radio, offline game; a judge scenario in Playwright with axe accessibility checks on phone and desktop |
+| `packages/rules` (86) | every rule including veil, spyglass, sonar, secret colour and the draw queues; scoring; bots; 1,000 simulated games |
+| `packages/cards` (5) | every card face as one SVG, colour blind shapes, the sealed back with its handle |
+| `contracts` (34) | parity with the rules engine move by move on the FHEVM mock, including relayed batches with veils, spyglasses and sonar pings; forged and replayed proofs; privacy of hands, peeks, sonar answers and secret colours; relay signatures and out of gas griefing; leaving a lobby and host handover; a starter revealed in the lobby and play opened by the join that fills the table; takeover; draw queues; relayed joins; background refill with fresh draws |
+| `services/bots` (89) | keeper planning and scheduling, quick game pool, pipelined relay batches, bot hands revealed only from chain state, hub reads pinned to one block, faucet and relayer budgets, action parsing, chain view |
+| `apps/web` (193 unit, 12 e2e) | seat flows, seats taken in the background, the score shown before the proof, wait hints, the API proxy limits, sounds, the radio, offline game; a judge scenario in Playwright with axe accessibility checks on phone and desktop |
 
 Before going public the contracts had two independent security passes and the services one, and the whole stack had a full audit after the move to independent draws. Every critical and high finding that could be fixed without a new deployment is fixed and has a test that fails without the fix; what is left is listed under the trust assumptions above.
 
