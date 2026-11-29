@@ -77,22 +77,28 @@ function faceGeometry(): ShapeGeometry {
   return geometry;
 }
 
-/** A face image is fetched the first time a card with that face is on the table: a round shows a few dozen of the 142, and a phone should not download the rest. */
+/** A face image is fetched the first time a card with that face is on the table: a round shows a few dozen of the 142, and a phone should not download the rest. A texture whose image has not arrived yet draws black, so until then the face wears the back image and a card turning over never flashes black. */
 export function createCardKit(anisotropy: number, onLoad: () => void): CardKit {
   const loader = new TextureLoader();
   const textures: Texture[] = [];
   const materials = new Map<string, MeshStandardMaterial>();
-  const material = (url: string): MeshStandardMaterial => {
+  const material = (url: string, standIn: Texture | null): MeshStandardMaterial => {
     const known = materials.get(url);
     if (known) return known;
-    const texture = loader.load(url, onLoad, undefined, () => console.warn(`Table: card image ${url} did not load.`));
+    const made = new MeshStandardMaterial({ map: standIn, roughness: 0.5, metalness: 0 });
+    const arrived = (loaded: Texture) => {
+      made.map = loaded;
+      onLoad();
+    };
+    const texture = loader.load(url, arrived, undefined, () => console.warn(`Table: card image ${url} did not load.`));
     texture.encoding = sRGBEncoding;
     texture.anisotropy = anisotropy;
     textures.push(texture);
-    const made = new MeshStandardMaterial({ map: texture, roughness: 0.5, metalness: 0 });
+    if (!standIn) made.map = texture;
     materials.set(url, made);
     return made;
   };
+  const backMat = material(BACK_URL, null);
   const face = faceGeometry();
   const frontGeo = face.clone().translate(0, 0, CARD_T / 2 + FACE_EPS);
   const backGeo = face.clone().rotateY(Math.PI).translate(0, 0, -(CARD_T / 2 + FACE_EPS));
@@ -104,8 +110,8 @@ export function createCardKit(anisotropy: number, onLoad: () => void): CardKit {
     frontGeo,
     backGeo,
     bodyMat,
-    backMat: material(BACK_URL),
-    faceMaterial: (card, shapes) => material(faceUrl(card, shapes)),
+    backMat,
+    faceMaterial: (card, shapes) => material(faceUrl(card, shapes), backMat.map),
     dispose: () => {
       for (const texture of textures) texture.dispose();
       for (const made of materials.values()) made.dispose();
