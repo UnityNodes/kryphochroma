@@ -20,6 +20,8 @@ import {
 import { config, totalCards } from "./helpers.js";
 
 const STEP_CAP = 3000;
+/** Random legal moves end about half their rounds in a draw-and-pass loop that never finishes, so those rounds run to the cap. At 3000 steps the property took over half its time limit even on a fast machine and timed out on CI; 1000 steps still checks the invariants after tens of thousands of moves. */
+const RANDOM_STEP_CAP = 1000;
 
 function invariantError(state: GameState): string | null {
   const extra = totalCards(state) - DECK_SIZE;
@@ -42,14 +44,14 @@ function checkInvariants(state: GameState): void {
 
 type Picker = (state: GameState, seat: number) => ReturnType<typeof chooseMove>;
 
-function playRound(start: GameState, pick: Picker, cheaters: readonly number[] = []): { state: GameState; steps: number } {
+function playRound(start: GameState, pick: Picker, cheaters: readonly number[] = [], cap = STEP_CAP): { state: GameState; steps: number } {
   let state = start;
   let steps = 0;
   const run = (t: Transition) => {
     state = t.state;
     steps += 1;
   };
-  while (steps < STEP_CAP) {
+  while (steps < cap) {
     if (state.pub.doubt && (steps % 3 === 0 || state.pub.stage === "AwaitChallenge")) {
       run(applyChallenge(state));
       continue;
@@ -117,7 +119,7 @@ describe("simulation", () => {
           rng = step.next;
           return moves[step.value] ?? null;
         };
-        const { state } = playRound(initialState(config(seats, "single", seed % 2 === 0), seed).state, randomPick);
+        const { state } = playRound(initialState(config(seats, "single", seed % 2 === 0), seed).state, randomPick, [], RANDOM_STEP_CAP);
         expect(["MatchOver", "Playing", "AwaitChallenge", "Revealing"]).toContain(state.pub.stage);
       }),
       { numRuns: 100 },
