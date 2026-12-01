@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { LiveRound } from "./LiveRound";
 import { Callout, Code } from "./ui";
 
 export interface Deployment {
@@ -158,6 +159,7 @@ export const DOCS: readonly DocPage[] = [
       { id: "what", text: "What it is" },
       { id: "why-fhe", text: "Why it needs FHE" },
       { id: "at-a-glance", text: "At a glance" },
+      { id: "every-day", text: "Played every day" },
     ],
     body: () => (
       <>
@@ -180,6 +182,9 @@ export const DOCS: readonly DocPage[] = [
             ["Wallet", "Optional. Guests get a session key in the tab and our relayer pays for the seat"],
           ]}
         />
+        <H2 id="every-day">Played every day</H2>
+        <P>Once a day a browser test opens this site, takes a quick game seat, plays a whole round against the bots until every hand is revealed with a KMS proof, then checks the round proof. Its last result:</P>
+        <LiveRound />
       </>
     ),
   },

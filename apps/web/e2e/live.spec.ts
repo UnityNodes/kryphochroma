@@ -1,4 +1,5 @@
 import { type Page, expect, test } from "@playwright/test";
+import { tableIdFromCode } from "../src/lib/invite";
 
 const ROUND_LIMIT_MS = 25 * 60_000;
 const POLL_MS = 1000;
@@ -39,7 +40,9 @@ test("a live round on Sepolia deals, plays, reveals and proves itself", async ({
   await page.goto("/new");
   await page.getByRole("button", { name: /Deal me in/ }).click();
   await expect(page).toHaveURL(/\/j\/[a-z]+-[a-z]+/, { timeout: 5 * 60_000 });
-  info.annotations.push({ type: "table", description: page.url() });
+  const table = tableIdFromCode(new URL(page.url()).pathname.split("/")[2] ?? "");
+  expect(table, "the table link has no table code").not.toBeNull();
+  info.annotations.push({ type: "table", description: String(table) });
 
   const status = page.locator(".kc-status");
   const deadline = Date.now() + ROUND_LIMIT_MS;
@@ -76,6 +79,11 @@ test("a live round on Sepolia deals, plays, reveals and proves itself", async ({
   await over.getByRole("button", { name: "Check this round yourself" }).click();
   const proof = over.getByRole("list", { name: "Proof of this round" });
   await expect(proof).toBeVisible({ timeout: 2 * 60_000 });
-  await expect(proof.getByRole("link", { name: /Settle transaction on Etherscan/ })).toBeVisible();
-  await expect(proof.getByRole("link", { name: /Deal transaction on Etherscan/ })).toBeVisible();
+  for (const [type, name] of [["deal", /Deal transaction on Etherscan/], ["settle", /Settle transaction on Etherscan/]] as const) {
+    const link = proof.getByRole("link", { name });
+    await expect(link).toBeVisible();
+    const tx = /\/tx\/(0x[0-9a-fA-F]{64})$/.exec((await link.getAttribute("href")) ?? "")?.[1];
+    expect(tx, `the ${type} link has no transaction hash`).toBeDefined();
+    info.annotations.push({ type, description: tx ?? "" });
+  }
 });

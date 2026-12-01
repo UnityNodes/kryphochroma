@@ -10,6 +10,7 @@ WorkingDirectory=@REPO@/apps/web
 Environment=NODE_ENV=production
 Environment=NODE_OPTIONS=--dns-result-order=ipv4first
 Environment=BOTS_URL=http://127.0.0.1:3320
+Environment=LIVE_ROUND_FILE=/var/lib/kryphochroma/live-round.json
 ExecStart=@NODE@ node_modules/next/dist/bin/next start -p 3310 -H 127.0.0.1
 Restart=always
 RestartSec=5
