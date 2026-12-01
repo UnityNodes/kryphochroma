@@ -93,8 +93,8 @@ export function NewTable() {
 
   async function reserve(path: string, body?: unknown): Promise<bigint | null> {
     const res = await fetch(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
-    const pool = (await res.json().catch(() => ({}))) as { id?: string; warming?: number; error?: string };
-    if (!res.ok) throw new Error(res.status === 429 ? "Too many tables asked for at once, wait a few seconds and try again" : (pool.error ?? "The table server did not answer, try again"));
+    const pool = (await res.json().catch(() => ({}))) as { id?: string; warming?: number; error?: string; daily?: boolean };
+    if (!res.ok) throw new Error(res.status === 429 && !pool.daily ? "Too many tables asked for at once, wait a few seconds and try again" : (pool.error ?? "The table server did not answer, try again"));
     if (pool.id) return BigInt(pool.id);
     setWarming(pool.warming ?? 0);
     return null;
