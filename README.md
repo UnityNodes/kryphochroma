@@ -217,7 +217,13 @@ Trust assumptions we accept for a testnet game:
 | `packages/cards` (5) | every card face as one SVG, colour blind shapes, the sealed back with its handle |
 | `contracts` (34) | parity with the rules engine move by move on the FHEVM mock, including relayed batches with veils, spyglasses and sonar pings; forged and replayed proofs; privacy of hands, peeks, sonar answers and secret colours; relay signatures and out of gas griefing; leaving a lobby and host handover; a starter revealed in the lobby and play opened by the join that fills the table; takeover; draw queues; relayed joins; background refill with fresh draws |
 | `services/bots` (89) | keeper planning and scheduling, quick game pool, pipelined relay batches, bot hands revealed only from chain state, hub reads pinned to one block, faucet and relayer budgets, action parsing, chain view |
-| `apps/web` (206 unit, 12 e2e) | seat flows, seats taken in the background, the score shown before the proof, wait hints, the API proxy limits, sounds, the radio, offline game; a judge scenario in Playwright with axe accessibility checks on phone and desktop |
+| `apps/web` (206 unit, 13 e2e) | seat flows, seats taken in the background, the score shown before the proof, wait hints, the API proxy limits, sounds, the radio, offline game; a judge scenario in Playwright with axe accessibility checks on phone and desktop; a live round on Sepolia |
+
+The live e2e test is opt in. It opens the site in a browser, takes a quick game seat, plays a whole round against the bots on Sepolia until the hands are revealed, then opens the round proof and checks the deal and settle links. We run it against the live site once a day:
+
+```bash
+cd apps/web && LIVE=1 E2E_BASE_URL=https://kryphochroma.unitynodes.com npx playwright test e2e/live.spec.ts --project=desktop
+```
 
 Before going public the contracts had two independent security passes and the services one, and the whole stack had a full audit after the move to independent draws. Every critical and high finding that could be fixed without a new deployment is fixed and has a test that fails without the fix; what is left is listed under the trust assumptions above.
 
