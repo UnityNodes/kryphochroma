@@ -3,6 +3,7 @@ import { tableIdFromCode } from "../src/lib/invite";
 
 const ROUND_LIMIT_MS = 25 * 60_000;
 const POLL_MS = 1000;
+const ACTION_TIMEOUT_MS = 10_000;
 const RESULT = /wins$|^Round over$|^No winner$|^You win!$/;
 const MY_TURN = /^(Your turn|Play the drawn card or pass|No card to draw: play or pass|Stack a \+2 or take \d+|Wild \+4 on you: take 4 or challenge)$|doubt it or play on$/;
 
@@ -13,18 +14,18 @@ async function openDialogs(page: Page): Promise<string[]> {
 async function takeTurn(page: Page, status: string): Promise<string> {
   const hand = page.getByRole("group", { name: /Your hand/ });
   if (status.endsWith("doubt it or play on")) {
-    await page.getByRole("button", { name: "Doubt", exact: true }).click();
+    await page.getByRole("button", { name: "Doubt", exact: true }).click({ timeout: ACTION_TIMEOUT_MS });
     return "doubt";
   }
   const labels = await hand.getByRole("button", { name: /, playable$/ }).evaluateAll((nodes) => nodes.map((n) => n.getAttribute("aria-label") ?? ""));
   const card = labels.find((l) => !/spyglass/i.test(l));
   if (card) {
-    await hand.getByRole("button", { name: card, exact: true }).first().click();
+    await hand.getByRole("button", { name: card, exact: true }).first().click({ timeout: ACTION_TIMEOUT_MS });
     return `play ${card}`;
   }
   const fallback = page.getByRole("button", { name: /^(Take \d+|Draw|Pass)$/ }).first();
-  const label = (await fallback.textContent())?.trim() ?? "";
-  await fallback.click();
+  const label = (await fallback.textContent({ timeout: ACTION_TIMEOUT_MS }))?.trim() ?? "";
+  await fallback.click({ timeout: ACTION_TIMEOUT_MS });
   return label;
 }
 
@@ -54,7 +55,7 @@ test("a live round on Sepolia deals, plays, reveals and proves itself", async ({
     result = dialogs.find((d) => RESULT.test(d)) ?? "";
     if (result) break;
     if (dialogs.includes("Pick a colour")) {
-      await page.getByRole("dialog", { name: "Pick a colour" }).getByRole("button").first().click();
+      await page.getByRole("dialog", { name: "Pick a colour" }).getByRole("button").first().click({ timeout: ACTION_TIMEOUT_MS }).catch(() => undefined);
     } else if (dialogs.length > 0) {
       await page.keyboard.press("Escape");
     } else {
