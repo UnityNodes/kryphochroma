@@ -39,14 +39,16 @@ export function Footer() {
           </li>
         </ul>
       </div>
-      <p className="br-foot__note br-foot__by">
-        Built by{" "}
-        <a href="https://orvith.com.ua/" target="_blank" rel="noopener noreferrer">
-          <img src={`${ASSET_BASE}/orvith-mark.svg`} alt="" width={32} height={24} aria-hidden="true" draggable={false} />
-          Orvith
-        </a>
-      </p>
-      <Disclaimer className="br-foot__note" />
+      <div className="br-foot__base">
+        <Disclaimer className="br-foot__note" />
+        <span className="br-foot__by">
+          Built by{" "}
+          <a href="https://orvith.com.ua/" target="_blank" rel="noopener noreferrer">
+            <img src={`${ASSET_BASE}/orvith-mark.svg`} alt="" width={32} height={24} aria-hidden="true" draggable={false} />
+            Orvith
+          </a>
+        </span>
+      </div>
     </footer>
   );
 }
