@@ -40,8 +40,9 @@ export function Footer() {
         </ul>
       </div>
       <p className="br-foot__note br-foot__by">
-        Made by{" "}
-        <a href="https://orvith.com.ua" target="_blank" rel="noopener">
+        Built by{" "}
+        <a href="https://orvith.com.ua/" target="_blank" rel="noopener noreferrer">
+          <img src={`${ASSET_BASE}/orvith-mark.svg`} alt="" width={32} height={24} aria-hidden="true" draggable={false} />
           Orvith
         </a>
       </p>
