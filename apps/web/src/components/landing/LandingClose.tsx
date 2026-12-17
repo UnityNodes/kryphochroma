@@ -39,6 +39,12 @@ export function Footer() {
           </li>
         </ul>
       </div>
+      <p className="br-foot__note br-foot__by">
+        Made by{" "}
+        <a href="https://orvith.com.ua" target="_blank" rel="noopener">
+          Orvith
+        </a>
+      </p>
       <Disclaimer className="br-foot__note" />
     </footer>
   );

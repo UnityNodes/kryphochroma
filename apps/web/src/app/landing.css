@@ -769,6 +769,13 @@ body:has(.kc-landing) { background: #07130e; }
   line-height: 1.5;
   color: var(--br-cream-2);
 }
+.kc-landing .br-foot__by a {
+  color: var(--br-cream);
+  text-decoration: underline;
+  text-decoration-color: rgba(244, 230, 200, 0.4);
+  text-underline-offset: 4px;
+}
+.kc-landing .br-foot__by + .br-foot__note { margin-top: 8px; }
 .kc-landing .br-foot__links a {
   display: inline-flex;
   align-items: center;
