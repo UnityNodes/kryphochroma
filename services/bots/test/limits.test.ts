@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyDay, relayGasPrice, serial, takeDaily } from "../src/service/limits.js";
+import { RELAY_GAS_PRICE_CAP, emptyDay, relayGasPrice, serial, takeDaily } from "../src/service/limits.js";
 
 const DAY = 86_400_000;
 
@@ -29,6 +29,11 @@ describe("relay gas price", () => {
 
   it("follows a base fee above the floor with headroom", () => {
     expect(relayGasPrice(8_000_000n, 5_000_000n, 50_000_000n)).toBe(16_000_000n);
+  });
+
+  it("outbids the 0.3 gwei base fee spike of 2026-12-18 under the default cap", () => {
+    const spike = 300_000_000n;
+    expect(relayGasPrice(spike, 5_000_000n, RELAY_GAS_PRICE_CAP)).toBeGreaterThan(spike);
   });
 
   it("never pays more than the cap", () => {

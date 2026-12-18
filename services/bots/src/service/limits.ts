@@ -15,6 +15,9 @@ export function takeDaily(counter: DailyCount, now: number, cap: number): { read
   return { ok: true, counter: { day, count: current.count + 1 } };
 }
 
+/** Sepolia base fee spikes reach 0.3 gwei; a cap under the base fee leaves a relayed seat unmined and every later relayed move stuck behind its nonce. */
+export const RELAY_GAS_PRICE_CAP = 1_000_000_000n;
+
 /** A fixed price stops every move the moment the Sepolia base fee rises above it, so the price follows the base fee with headroom; the cap keeps a fee spike from emptying the relayer in a few games. */
 export function relayGasPrice(baseFee: bigint, floor: bigint, cap: bigint): bigint {
   const wanted = baseFee * 2n;
